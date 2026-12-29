@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atelier des sources</title>
+<meta name="claude:search" content="Prototype de prise de notes de recherche en français, inspiré de NotebookLM. On coche des sources, on pose des questions avec citations, on crée fiches, QCM, chronologie et aperçu audio simulés.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#edf4f2;--p:#fbfdfc;--ink:#1d3330;--soft:#546b67;--line:#d3e3df;--a:#2b6c63;--on:#fff;--hl:#ffe9a8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101b1a;--p:#172523;--ink:#e3efec;--soft:#9bb5b0;--line:#2b423e;--a:#86cfc1;--on:#0b201d;--hl:#655718;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101b1a;--p:#172523;--ink:#e3efec;--soft:#9bb5b0;--line:#2b423e;--a:#86cfc1;--on:#0b201d;--hl:#655718;color-scheme:dark}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;display:flex;flex-direction:column}
+header,nav{display:flex;gap:.5rem;padding:.5rem;align-items:center}
+h1{font:600 1.2rem Georgia,serif;margin:0 auto 0 0}
+h2{font-size:1rem;margin:0 0 .5rem}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 2fr 1.2fr;gap:.5rem;padding:0 .5rem .5rem}
+section{background:var(--p);border:1px solid var(--line);border-radius:10px;padding:.75rem;overflow:auto;min-width:0}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--p);border:1px solid var(--line);border-radius:8px;padding:.45rem .7rem;min-width:0}
+button{cursor:pointer}
+.go,nav .on{background:var(--a);color:var(--on);border-color:var(--a)}
+textarea,.w{width:100%}
+.card{border-top:1px solid var(--line);padding:.6rem 0}
+.tools{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
+small{color:var(--soft)}
+.c{color:var(--a);border:0;padding:0 .2rem;font-weight:700;background:none}
+.q{background:var(--bg);border-radius:8px;padding:.5rem .75rem;margin:.5rem 0}
+mark{background:var(--hl);color:inherit}
+dialog{background:var(--p);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(34rem,94vw);max-height:85vh}
+progress{width:100%}
+nav{display:none}
+nav button{flex:1}
+@media(max-width:800px){nav{display:flex}main{grid-template-columns:1fr}section{display:none}section.on{display:block}}
+body{font:16px/1.65 system-ui,sans-serif}
+header{padding:.75rem 1rem}
+main{gap:.9rem;padding:0 .9rem .9rem}
+section{border-radius:18px;padding:1.1rem}
+button,input,select,textarea{border-radius:12px;min-height:44px;transition:background-color .2s,border-color .2s}
+button:hover{border-color:var(--a)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+input[type=checkbox]{min-height:0;accent-color:var(--a)}
+.c{min-height:0}
+.q{border-radius:14px}
+h2{font:600 1.15rem Georgia,serif}
+#home{display:none;overflow:auto;flex:1;padding:1rem}
+body.home #home{display:block}
+body.home main,body.home nav{display:none}
+#home div{max-width:36rem;margin:auto}
+#home h2{font-size:clamp(1.9rem,7vw,2.8rem);line-height:1.2;margin:1.5rem 0 1rem}
+#home ol{padding-left:1.2rem}
+#home li{margin:.8rem 0}
+#home .go{font-size:1.1rem;padding:.7rem 1.4rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="home">
+<header><h1>Atelier des sources</h1><button id="accueil">Accueil</button><button id="th">Mode sombre</button></header>
+<div id="home"><div>
+<h2>Tes cours au calme, tes réponses avec leur source</h2>
+<p>Rassemble tes textes, interroge-les et prépare tes révisions au même endroit.</p>
+<ol><li><strong>Ajoute</strong> le texte d’un cours ou d’un article.</li><li><strong>Interroge</strong> tes sources et vérifie chaque citation.</li><li><strong>Révise</strong> avec une fiche, un QCM ou une chronologie.</li></ol>
+<button class="go" id="start">Essayer maintenant</button>
+<p><small>Prototype : les réponses sont simulées à partir de mots-clés. Tes notes restent dans ton navigateur.</small></p>
+</div></div>
+<nav><button data-v="0">Sources</button><button data-v="1" class="on">Chat</button><button data-v="2">Studio</button></nav>
+<main>
+<section><h2>1. Tes sources</h2><div class="tools"><button class="go" id="add">+ Ajouter une source</button><button id="sum">Résumer la sélection</button></div><div id="src"></div></section>
+<section class="on"><h2>2. Pose ta question</h2><small>Réponses simulées : des phrases tirées des seules sources cochées.</small><div id="chat"></div>
+<div class="tools" id="sug"></div><form id="f" class="tools"><input class="w" id="in" placeholder="Pose une question sur tes sources" aria-label="Question" required><button class="go">Envoyer</button></form></section>
+<section><h2>3. Révise</h2><div class="tools" id="gen"></div><div id="out" role="status"></div><h2>Notes</h2><button id="nn">+ Nouvelle note</button><div id="notes"></div></section>
+</main>
+<dialog id="d"></dialog>
+<script>
+const $=i=>document.getElementById(i);
+const demo=[
+{id:1,type:'📘',on:true,title:'Cours d’économie appliquée (fictif)',text:'En 2019, le marché étudié repose sur un équilibre entre l’offre et la demande. L’élasticité mesure la sensibilité de la demande aux variations du prix. Une demande élastique baisse fortement quand le prix augmente. En 2022, l’inflation a réduit le pouvoir d’achat des ménages. La banque centrale relève ses taux pour freiner l’inflation.'},
+{id:2,type:'📄',on:true,title:'Rapport méthodologique (fictif)',text:'L’enquête de 2023 porte sur 400 ménages tirés au hasard. La méthode combine un questionnaire et des entretiens. La principale limite est le faible nombre de ménages ruraux. Les résultats montrent que la demande de transport est peu élastique au prix.'},
+{id:3,type:'📰',on:true,title:'Article de presse (fictif)',text:'En 2024, les commerçants signalent une hausse continue des prix alimentaires. Selon eux, les ménages achètent en plus petites quantités. En 2025, des économistes jugent que la hausse des taux freine aussi l’investissement. D’autres estiment que l’inflation vient surtout des coûts de transport.'}];
+let S={src:demo,notes:[],chat:[]};
+try{S=JSON.parse(localStorage.getItem('atelier'))||S}catch(e){}
+const save=()=>{try{localStorage.setItem('atelier',JSON.stringify(S))}catch(e){}};
+function h(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const B=(t,fn,cls)=>h('button',{type:'button',textContent:t,onclick:fn,className:cls||''});
+const act=()=>S.src.filter(s=>s.on);
+const sents=s=>(s.text.match(/[^.!?\n]+[.!?]*/g)||[]).map(x=>x.trim()).filter(Boolean);
+const all=()=>act().flatMap(s=>sents(s).map((t,i)=>({t,i,sid:s.id,title:s.title})));
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const stop='dans pour avec quel quelle quels quelles comment pourquoi cette sont elle leur plus entre selon points arguments'.split(' ');
+const words=t=>norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!stop.includes(w));
+const perSource=n=>act().flatMap(s=>sents(s).slice(0,n).map((t,i)=>({t,i,sid:s.id,title:s.title})));
+function answer(q){
+if(/synth|resum|compar|point/.test(norm(q)))return perSource(norm(q).includes('compar')?1:2);
+const k=words(q);
+return all().map(x=>({...x,n:k.filter(w=>norm(x.t).includes(w.slice(0,6))).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,3)}
+function show(...kids){const d=$('d');d.textContent='';d.append(...kids,h('div',{className:'tools'},B('Fermer',()=>d.close())));if(!d.open)d.showModal()}
+function open(c){const s=S.src.find(x=>x.id==c.sid);if(!s)return show(h('p',{textContent:'Cette source a été supprimée.'}));
+const p=h('p',{});sents(s).forEach((t,i)=>p.append(h(i===c.i?'mark':'span',{textContent:t}),' '));show(h('h2',{textContent:s.title}),p)}
+function cited(items){const box=h('div',{});items.forEach((c,n)=>box.append(h('p',{},c.t+' ',B('['+(n+1)+']',()=>open(c),'c'),h('br',{}),h('small',{textContent:c.title}))));return box}
+const plain=items=>items.map((c,n)=>c.t+' ['+(n+1)+' : '+c.title+']').join('\n');
+function addNote(title,body){S.notes.unshift({title,body});render()}
+function verify(items){show(h('h2',{textContent:'Vérification'}),...items.map((c,n)=>{const s=S.src.find(x=>x.id==c.sid);const ok=s&&sents(s)[c.i]===c.t;return h('p',{textContent:'['+(n+1)+'] '+(!ok?'Introuvable dans la source.':s.on?'Extrait retrouvé mot pour mot.':'Extrait retrouvé, mais la source est décochée.')})}))}
+function ask(q){if(!act().length)return;S.chat.push({q,a:answer(q)});render();$('chat').lastChild.scrollIntoView({block:'nearest'})}
+function render(){
+const src=$('src');src.textContent='';
+S.src.forEach(s=>src.append(h('div',{className:'card'},h('label',{},h('input',{type:'checkbox',checked:s.on,onchange:e=>{s.on=e.target.checked;render()}}),' '+s.type+' '+s.title),h('br',{}),h('small',{textContent:s.text.slice(0,80)+'…'}),h('div',{className:'tools'},B('Lire',()=>open({sid:s.id})),B('Supprimer',()=>{S.src=S.src.filter(x=>x!==s);render()})))));
+if(!S.src.length)src.append(h('p',{textContent:'Aucune source. Ajoute un cours, des notes ou un article pour commencer.'}),B('Remettre les exemples',()=>{S.src=structuredClone(demo);render()}));
+const chat=$('chat');chat.textContent='';
+if(!act().length)chat.append(h('p',{textContent:'Coche ou ajoute au moins une source.'}));
+S.chat.forEach(m=>{chat.append(h('div',{className:'q',textContent:m.q}));
+if(!m.a.length)return chat.append(h('p',{textContent:'Je ne trouve rien à ce sujet dans les sources cochées.'}));
+chat.append(cited(m.a),h('div',{className:'tools'},B('Enregistrer comme note',()=>addNote(m.q,plain(m.a))),B('Copier',e=>{const b=e.target;navigator.clipboard.writeText(plain(m.a)).then(()=>b.textContent='Copié',()=>b.textContent='Copie impossible')}),B('Vérifier la citation',()=>verify(m.a))))});
+const notes=$('notes');notes.textContent='';
+S.notes.forEach(n=>notes.append(h('div',{className:'card'},h('input',{className:'w',value:n.title,oninput:e=>{n.title=e.target.value;save()}}),h('textarea',{rows:4,value:n.body,oninput:e=>{n.body=e.target.value;save()}}),h('div',{className:'tools'},B('Convertir en source',()=>{S.src.push({id:Date.now(),type:'📝',on:true,title:n.title,text:n.body});render()}),B('Supprimer',()=>{S.notes=S.notes.filter(x=>x!==n);render()})))));
+if(!S.notes.length)notes.append(h('p',{textContent:'Enregistre une réponse ou crée une note.'}));
+$('sum').disabled=!act().length;save()}
+let timer;
+function guide(title,items){return [h('h2',{textContent:title}),cited(items),B('Enregistrer comme note',()=>addNote(title,plain(items)))]}
+function quiz(){const pool=all(),vocab=[...new Set(pool.flatMap(x=>x.t.match(/[\p{L}]{7,}/gu)||[]))];
+return [h('h2',{textContent:'QCM'}),...pool.filter((x,i)=>i%3==0).slice(0,4).map(x=>{const good=(x.t.match(/[\p{L}]{7,}/gu)||[]).sort((a,b)=>b.length-a.length)[0];if(!good)return'';
+const opts=[good,...vocab.filter(w=>w!==good).sort(()=>Math.random()-.5).slice(0,2)].sort(()=>Math.random()-.5),res=h('small',{});
+return h('div',{className:'card'},x.t.replace(good,'_____'),h('div',{className:'tools'},...opts.map(o=>B(o,()=>res.textContent=o===good?'Juste.':'Faux, essaie encore.')),B('Source',()=>open(x),'c')),res)})]}
+function timeline(){const ev=all().map(x=>({...x,y:(x.t.match(/\b(19|20)\d\d\b/)||[])[0]})).filter(x=>x.y).sort((a,b)=>a.y-b.y);
+return [h('h2',{textContent:'Chronologie'}),...(ev.length?ev.map(x=>h('div',{className:'card'},h('strong',{textContent:x.y+' '}),x.t,B('Source',()=>open(x),'c'))):['Aucune année dans les sources cochées.'])]}
+function audio(){const items=perSource(1),bar=h('progress',{max:100,value:0}),sp=h('select',{},...['1','1.5','2'].map(v=>h('option',{value:v,textContent:v+'×'})));
+const play=B('Lecture',()=>{if(timer){clearInterval(timer);timer=0;play.textContent='Lecture';return}if(bar.value>=100)bar.value=0;play.textContent='Pause';timer=setInterval(()=>{bar.value+=+sp.value;if(bar.value>=100){clearInterval(timer);timer=0;play.textContent='Lecture'}},300)},'go');
+return [h('h2',{textContent:'Aperçu audio (simulé, sans son)'}),bar,h('div',{className:'tools'},play,sp),h('h2',{textContent:'Script'}),cited(items)]}
+function run(make){const o=$('out');clearInterval(timer);timer=0;if(!act().length){o.textContent='Coche au moins une source.';return}o.textContent='⏳ Génération en cours…';clearTimeout(run.t);run.t=setTimeout(()=>{o.textContent='';if(act().length)o.append(...make())},1200)}
+[['Fiche de révision',()=>guide('Fiche de révision',perSource(3))],['QCM',quiz],['Chronologie',timeline],['Aperçu audio',audio]].forEach(([t,f])=>$('gen').append(B(t,()=>run(f))));
+$('sug').append(B('Synthétise les points clés',()=>ask('Synthétise les points clés')),B('Compare les arguments',()=>ask('Compare les arguments')),B('Prépare un QCM',()=>{tab(2);run(quiz)}));
+$('f').onsubmit=e=>{e.preventDefault();ask($('in').value);$('in').value=''};
+$('sum').onclick=()=>{tab(1);ask('Résumé des sources sélectionnées')};
+$('nn').onclick=()=>addNote('Nouvelle note','');
+$('add').onclick=()=>{const type=h('select',{className:'w'},...[['📄','PDF (texte à coller)'],['📝','Notes texte'],['🔗','Article (lien et texte)'],['📘','Extrait de cours']].map(([v,t])=>h('option',{value:v,textContent:t}))),title=h('input',{className:'w',placeholder:'Titre'}),text=h('textarea',{rows:6,placeholder:'Colle le texte ici. L’import de PDF et de liens est simulé.'}),err=h('small',{});
+show(h('h2',{textContent:'Ajouter une source'}),type,title,text,err,B('Ajouter',()=>{if(!title.value.trim()||!text.value.trim()){err.textContent='Ajoute un titre et du texte.';return}S.src.push({id:Date.now(),type:type.value,on:true,title:title.value,text:text.value});$('d').close();render()},'go'))};
+function tab(v){document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i==v));document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i==v))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(+b.dataset.v));
+$('th').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';$('th').textContent=dark?'Mode sombre':'Mode clair'};
+$('start').onclick=()=>{document.body.classList.remove('home');tab(1)};
+$('accueil').onclick=()=>document.body.classList.add('home');
+render();
+</script>
+</body>
+</html>
